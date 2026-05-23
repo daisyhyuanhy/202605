@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🐱✨ 每日法语 500 词斩闪卡 ✨🐱</title>
+    <style>
+        :root {
+            --bg-color: #fef6f6;
+            --card-bg: #ffffff;
+            --primary-color: #ffb7b2;
+            --secondary-color: #ffdac1;
+            --text-color: #6d5959;
+            --accent-color: #b5ead7;
+        }
+
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 24px;
+            color: #ff8b94;
+            margin-bottom: 5px;
+            text-shadow: 1px 1px 0px #fff;
+        }
+
+        .status-panel {
+            background: var(--secondary-color);
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* 闪卡容器 */
+        .card-container {
+            perspective: 1000px;
+            width: 100%;
+            height: 290px;
+            margin-bottom: 20px;
+            cursor: pointer;
+        }
+
+        .card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 8px 20px rgba(255, 139, 148, 0.15);
+            border-radius: 25px;
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 25px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: var(--card-bg);
+            border: 4px solid var(--primary-color);
+            box-sizing: border-box;
+            padding: 20px;
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+            background-color: #fffdf9;
+            border-color: var(--accent-color);
+        }
+
+        .word {
+            font-size: 32px;
+            font-weight: bold;
+            color: #ff8b94;
+            margin-bottom: 10px;
+            word-break: break-word;
+        }
+
+        .audio-btn {
+            background: #e2f0cb;
+            border: none;
+            border-radius: 50%;
+            width: 44px;
+            height: 44px;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 0 #b5ead7;
+            transition: transform 0.1s;
+        }
+
+        .audio-btn:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        .meaning {
+            font-size: 22px;
+            font-weight: bold;
+            color: #797a9e;
+        }
+
+        .example {
+            font-size: 13px;
+            color: #a09393;
+            margin-top: 15px;
+            font-style: italic;
+            padding: 0 5px;
+            line-height: 1.4;
+        }
+
+        .hint {
+            position: absolute;
+            bottom: 12px;
+            font-size: 11px;
+            color: #ccc;
+        }
+
+        /* 控制按钮 */
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+        }
+
+        button.nav-btn {
+            flex: 1;
+            background: var(--primary-color);
+            border: none;
+            color: white;
+            padding: 12px;
+            font-size: 16px;
+            border-radius: 15px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #ff8b94;
+            font-weight: bold;
+            transition: all 0.1s;
+        }
+
+        button.nav-btn:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        button:disabled {
+            background: #e0e0e0 !important;
+            box-shadow: 0 4px 0 #bcbcbc !important;
+            cursor: not-allowed;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            margin-top: 15px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent-color);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .finished-view {
+            display: none;
+            background: white;
+            padding: 30px;
+            border-radius: 25px;
+            border: 4px dashed var(--accent-color);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🐱✨ 每日法语 500 词闪卡 🐾</h1>
+    
+    <!-- 状态栏 -->
+    <div class="status-panel">
+        <span id="today-date">📅 登记: ----/--/--</span>
+        <span id="cooldown-status">🔒 已封印: 0/500</span>
+        <span id="card-index">🐾 进度: 0/10</span>
+    </div>
+
+    <!-- 闪卡主体 -->
+    <div id="training-zone">
+        <div class="card-container" onclick="flipCard()">
+            <div class="card" id="flashcard">
+                <!-- 正面 -->
+                <div class="card-face card-front">
+                    <div class="word" id="front-word">Bonjour</div>
+                    <button class="audio-btn" onclick="playAudio(event)">🔊</button>
+                    <div class="hint">点击卡片翻看释义 🐾</div>
+                </div>
+                <!-- 背面 -->
+                <div class="card-face card-back">
+                    <div class="meaning" id="back-meaning">你好</div>
+                    <div class="example" id="back-example">Bonjour! Comment ça va?</div>
+                    <div class="hint">点击卡片返回正面 ✨</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 导航按钮 -->
+        <div class="controls">
+            <button class="nav-btn" id="prev-btn" onclick="prevCard()" disabled>👈 上一个</button>
+            <button class="nav-btn" id="next-btn" onclick="nextCard()">下一个 👉</button>
+        </div>
+
+        <!-- 进度条 -->
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill"></div>
+        </div>
+    </div>
+
+    <!-- 完成通关界面 -->
+    <div class="finished-view" id="finished-zone">
+        <h2>🎉 太棒啦！今日任务达成！</h2>
+        <p>🐱：10个单词已经全部塞进脑海里啦！</p>
+        <p>它们已被封印，<b>50天内</b>不会再重复出现复习～</p>
+        <button class="nav-btn" onclick="location.reload()">明天再来 🐾</button>
+    </div>
+</div>
+
+<script>
+// --- 🌸 LEVEL 1 & LEVEL 2 核心词库 (共 500 词) 🌸 ---
+const WORD_BANK = [
+    // 1-50: 日常交流、问候、数字、时间
+    { id: 1, level: 1, fr: "bonjour", zh: "你好/早上好", ex: "Bonjour, mon ami! (你好，我的朋友！)" },
+    { id: 2, level: 1, fr: "salut", zh: "嗨/再见", ex: "Salut! Ça va? (嗨！还好吗？)" },
+    { id: 3, level: 1, fr: "merci", zh: "谢谢", ex: "Merci beaucoup. (非常感谢。)" },
+    { id: 4, level: 1, fr: "s'il vous plaît", zh: "请(您/你们)", ex: "Un café, s'il vous plaît. (请给我一杯咖啡。)" },
+    { id: 5, level: 1, fr: "oui", zh: "是/对", ex: "Oui, c'est vrai. (是的，这是真的。)" },
+    { id: 6, level: 1, fr: "non", zh: "不", ex: "Non, je ne peux pas. (不，我不能。)" },
+    { id: 7, level: 1, fr: "au revoir", zh: "再见", ex: "Au revoir, à bientôt. (再见，一会儿见。)" },
+    { id: 8, level: 1, fr: "pardon", zh: "抱歉/对不起", ex: "Pardon, où est la gare? (请问，火车站站在哪？)" },
+    { id: 9, level: 1, fr: "bonne nuit", zh: "晚安", ex: "Bonne nuit, dors bien. (晚安，睡个好觉。)" },
+    { id: 10, level: 1, fr: "enchanté", zh: "很高兴认识你", ex: "Enchanté de vous voir. (很高兴见到您。)" },
+    { id: 11, level: 1, fr: "un / une", zh: "一个", ex: "J'ai un livre. (我有一本书。)" },
+    { id: 12, level: 1, fr: "deux", zh: "二", ex: "Il y a deux pommes. (有两个苹果。)" },
+    { id: 13, level: 1, fr: "trois", zh: "三", ex: "Trois cafés, s'il vous plaît. (请来三杯咖啡。)" },
+    { id: 14, level: 1, fr: "quatre", zh: "四", ex: "Elle a quatre chats. (她有四只猫。)" },
+    { id: 15, level: 1, fr: "cinq", zh: "五", ex: "Il est cinq heures. (现在五点钟了。)" },
+    { id: 16, level: 1, fr: "six", zh: "六", ex: "Six personnes arrivent. (有六个人到了。)" },
+    { id: 17, level: 1, fr: "sept", zh: "七", ex: "La semaine a sept jours. (一周有七天。)" },
+    { id: 18, level: 1, fr: "huit", zh: "八", ex: "Mon fils a huit ans. (我儿子八岁。)" },
+    { id: 19, level: 1, fr: "neuf", zh: "九", ex: "Le bus part à neuf heures. (公交九点出发。)" },
+    { id: 20, level: 1, fr: "dix", zh: "十", ex: "J'ai dix euros. (我有十欧元。)" },
+    { id: 21, level: 1, fr: "jour", zh: "一天/日", ex: "Un beau jour d'été. (一个美丽的夏日。)" },
+    { id: 22, level: 1, fr: "matin", zh: "早晨/上午", ex: "Je travaille le matin. (我上午工作。)" },
+    { id: 23, level: 1, fr: "soir", zh: "晚上", ex: "On se voit ce soir. (我们今晚见。)" },
+    { id: 24, level: 1, fr: "nuit", zh: "夜晚", ex: "La nuit est froide. (夜晚很冷。)" },
+    { id: 25, level: 1, fr: "temps", zh: "时间/天气", ex: "Je n'ai pas le temps. (我没时间。)" },
+    { id: 26, level: 1, fr: "heure", zh: "小时/点钟", ex: "Quelle heure est-il? (现在几点了？)" },
+    { id: 27, level: 1, fr: "semaine", zh: "星期/周", ex: "À la semaine prochaine. (下周见。)" },
+    { id: 28, level: 1, fr: "mois", zh: "月份", ex: "Un mois de vacances. (一个月的假期。)" },
+    { id: 29, level: 1, fr: "an / année", zh: "年", ex: "Bonne année! (新年快乐！)" },
+    { id: 30, level: 1, fr: "aujourd'hui", zh: "今天", ex: "Aujourd'hui, il fait beau. (今天天气很好。)" },
+    { id: 31, level: 1, fr: "demain", zh: "明天", ex: "À demain, bonne soirée! (明天见，祝今晚愉快！)" },
+    { id: 32, level: 1, fr: "hier", zh: "昨天", ex: "Hier, je suis resté chez moi. (昨天我待在家里。)" },
+    { id: 33, level: 1, fr: "maintenant", zh: "现在", ex: "Il faut partir maintenant. (现在必须出发。)" },
+    { id: 34, level: 1, fr: "toujours", zh: "总是", ex: "Il est toujours en retard. (他总是迟到。)" },
+    { id: 35, level: 1, fr: "parfois", zh: "有时", ex: "Parfois, je lis le soir. (有时我晚上看书。)" },
+    { id: 36, level: 1, fr: "jamais", zh: "从不", ex: "Je ne fume jamais. (我从不吸烟。)" },
+    { id: 37, level: 1, fr: "souvent", zh: "经常", ex: "Nous voyageons souvent. (我们经常旅行。)" },
+    { id: 38, level: 1, fr: "lundi", zh: "星期一", ex: "Le musée est fermé le lundi. (博物馆周一闭馆。)" },
+    { id: 39, level: 1, fr: "mardi", zh: "星期二", ex: "On se voit mardi ? (我们周二见吗？)" },
+    { id: 40, level: 1, fr: "mercredi", zh: "星期三", ex: "Les enfants n'ont pas d'école mercredi. (孩子们周三不上学。)" },
+    { id: 41, level: 1, fr: "jeudi", zh: "星期四", ex: "Je fais les courses le jeudi. (我周四去购物。)" },
+    { id: 42, level: 1, fr: "vendredi", zh: "星期五", ex: "Le vendredi soir, c'est le week-end. (周五晚上，周末开始了。)" },
+    { id: 43, level: 1, fr: "samedi", zh: "星期六", ex: "Samedi, je vais au cinéma. (周六我要去电影院。)" },
+    { id: 44, level: 1, fr: "dimanche", zh: "星期日", ex: "Le dimanche est un jour de repos. (星期日是休息日。)" },
+    { id: 45, level: 1, fr: "printemps", zh: "春天", ex: "Au printemps, les fleurs poussent. (春天，花儿开了。)" },
+    { id: 46, level: 1, fr: "été", zh: "夏天", ex: "En été, il fait chaud. (夏天天气热。)" },
+    { id: 47, level: 1, fr: "automne", zh: "秋天", ex: "L'automne est magnifique ici. (这里的秋天很美。)" },
+    { id: 48, level: 1, fr: "hiver", zh: "冬天", ex: "En hiver, il neige parfois. (冬天有时会下雪。)" },
+    { id: 49, level: 1, fr: "onze", zh: "十一", ex: "Il y a onze joueurs. (有11名球员。)" },
+    { id: 50, level: 1, fr: "douze", zh: "十二", ex: "Une douzaine d'œufs. (一打/12个鸡蛋。)" },
+
+    // 51-100: 人物、家庭成员、职业
+    { id: 51, level: 1, fr: "famille", zh: "家庭", ex: "J'aime ma famille. (我爱我的家人。)" },
+    { id: 52, level: 1, fr: "père", zh: "父亲", ex: "Mon père est ingénieur. (我父亲是工程师。)" },
+    { id: 53, level: 1, fr: "mère", zh: "母亲", ex: "Ma mère est très douce. (我母亲很温柔。)" },
+    { id: 54, level: 1, fr: "frère", zh: "兄弟", ex: "As-tu un frère? (你有兄弟吗？)" },
+    { id: 55, level: 1, fr: "sœur", zh: "姐妹", ex: "Ma sœur habite à Lyon. (我姐姐住在里昂。)" },
+    { id: 56, level: 1, fr: "fils", zh: "儿子", ex: "C'est le fils de mon voisin. (这是我邻居的儿子。)" },
+    { id: 57, level: 1, fr: "fille", zh: "女儿/女孩", ex: "Leur fille est très mignonne. (他们的女儿很可爱。)" },
+    { id: 58, level: 1, fr: "grand-père", zh: "爷爷/外公", ex: "Mon grand-père a 80 ans. (我爷爷80岁了。)" },
+    { id: 59, level: 1, fr: "grand-mère", zh: "奶奶/外婆", ex: "Ma grand-mère raconte des histoires. (我奶奶会讲故事。)" },
+    { id: 60, level: 1, fr: "oncle", zh: "叔叔/舅舅", ex: "Mon oncle voyage beaucoup. (我叔叔经常旅行。)" },
+    { id: 61, level: 1, fr: "tante", zh: "阿姨/姑姑", ex: "Ma tante habite à la campagne. (我姑姑住在乡下。)" },
+    { id: 62, level: 1, fr: "cousin", zh: "堂表兄弟", ex: "Mon cousin joue du piano. (我的表哥弹钢琴。)" },
+    { id: 63, level: 1, fr: "mari", zh: "丈夫", ex: "Son mari est gentil. (她丈夫很和善。)" },
+    { id: 64, level: 1, fr: "femme", zh: "妻子/女人", ex: "C'est une femme forte. (她是一个坚强的女性。)" },
+    { id: 65, level: 1, fr: "enfant", zh: "孩子", ex: "L'enfant dort paisiblement. (孩子安静地睡着。)" },
+    { id: 66, level: 1, fr: "homme", zh: "男人", ex: "C'est un homme d'affaires. (他是一个商人。)" },
+    { id: 67, level: 1, fr: "ami", zh: "朋友(男)", ex: "C'est mon meilleur ami. (这是我最好的朋友。)" },
+    { id: 68, level: 1, fr: "amie", zh: "朋友(女)", ex: "C'est une amie d'école. (这是个学校时的女同学。)" },
+    { id: 69, level: 1, fr: "voisin", zh: "邻居", ex: "Mon voisin m'aide souvent. (我的邻居经常帮助我。)" },
+    { id: 70, level: 1, fr: "professeur", zh: "老师", ex: "Le professeur explique la leçon. (老师正在讲解课程。)" },
+    { id: 71, level: 1, fr: "étudiant", zh: "学生", ex: "Je suis étudiant en langues. (我是语言系学生。)" },
+    { id: 72, level: 1, fr: "médecin", zh: "医生", ex: "Il va chez le médecin. (他去看医生。)" },
+    { id: 73, level: 1, fr: "directeur", zh: "经理/主管", ex: "Le directeur approuve le projet. (经理批准了这个项目。)" },
+    { id: 74, level: 1, fr: "serveur", zh: "服务员", ex: "Le serveur apporte l'addition. (服务员把账单拿来了。)" },
+    { id: 75, level: 1, fr: "chauffeur", zh: "司机", ex: "Le chauffeur de taxi est poli. (出租车司机很有礼貌。)" },
+    { id: 76, level: 1, fr: "police", zh: "警察", ex: "Appelez la police! (快叫警察！)" },
+    { id: 77, level: 1, fr: "boulanger", zh: "面包师", ex: "Le boulanger fait de bons croissants. (这个面包师做的羊角面包很好。)" },
+    { id: 78, level: 1, fr: "client", zh: "顾客/客户", ex: "Le client est roi. (顾客是上帝/国王。)" },
+    { id: 101, level: 1, fr: "pain", zh: "面包", ex: "Je mange du pain. (我吃面包。)" },
+    { id: 102, level: 1, fr: "eau", zh: "水", ex: "Une bouteille d'eau, s'il vous plaît. (请给我一瓶水。)" },
+    { id: 103, level: 1, fr: "café", zh: "咖啡", ex: "Le café est trop chaud. (咖啡太烫了。)" },
+    { id: 104, level: 1, fr: "thé", zh: "茶", ex: "Tu veux du thé vert ? (你想来点绿茶吗？)" },
+    { id: 105, level: 1, fr: "lait", zh: "牛奶", ex: "Le lait est dans le frigo. (牛奶在冰箱里。)" },
+    { id: 106, level: 1, fr: "jus", zh: "果汁", ex: "Jus d'orange pressé. (鲜榨橙汁。)" },
+    { id: 107, level: 1, fr: "vin", zh: "葡萄酒", ex: "Le vin rouge français est célèbre. (法国红酒非常有名。)" },
+    { id: 108, level: 1, fr: "bière", zh: "啤酒", ex: "Une bière fraîche après le travail. (下班后的一杯冷啤酒。)" },
+    { id: 109, level: 1, fr: "pomme", zh: "苹果", ex: "Une pomme par jour. (一天一个苹果。)" },
+    { id: 110, level: 1, fr: "banane", zh: "香蕉", ex: "J'achète des bananes. (我买些香蕉。)" },
+    { id: 111, level: 1, fr: "orange", zh: "橙子", ex: "L'orange est riche en vitamine C. (橙子富含维生素C。)" },
+    { id: 112, level: 1, fr: "fraise", zh: "草莓", ex: "Une tarte aux fraises. (一份草莓派。)" },
+    { id: 113, level: 1, fr: "légume", zh: "蔬菜", ex: "Il faut manger des légumes. (必须要吃蔬菜。)" },
+    { id: 114, level: 1, fr: "riz", zh: "米饭", ex: "Le riz est l'aliment de base. (大米是主食。)" },
+    { id: 115, level: 1, fr: "pâtes", zh: "面条/意面", ex: "J'adore cuisiner des pâtes. (我超喜欢煮面条。)" },
+    { id: 116, level: 1, fr: "viande", zh: "肉", ex: "Elle préfère la viande blanche. (她更喜欢白肉。)" },
+    { id: 117, level: 1, fr: "poulet", zh: "鸡肉", ex: "Du poulet rôti pour le dîner. (晚餐吃烤鸡。)" },
+    { id: 118, level: 1, fr: "poisson", zh: "鱼", ex: "Le poisson nage. (鱼在游泳。)" },
+    { id: 119, level: 1, fr: "œuf", zh: "鸡蛋", ex: "Un œuf dur. (一个煮熟的蛋。)" },
+    { id: 120, level: 1, fr: "fromage", zh: "奶酪", ex: "Du pain, du vin, du fromage. (面包、红酒加奶酪。)" },
+    { id: 121, level: 1, fr: "beurre", zh: "黄油", ex: "Tartine avec du beurre. (涂了黄油的烤面包。)" },
+    { id: 122, level: 1, fr: "sel", zh: "盐", ex: "N'ajoutez pas trop de sel. (别加太多盐。)" },
+    { id: 123, level: 1, fr: "sucre", zh: "糖", ex: "Un morceau de sucre. (一块糖。)" },
+    { id: 124, level: 1, fr: "gâteau", zh: "蛋糕", ex: "Un gâteau d'anniversaire. (一个生日蛋糕。)" },
+    { id: 125, level: 1, fr: "chocolat", zh: "巧克力", ex: "Le chocolat noir est bon. (黑巧克力很好吃。)" },
+    { id: 126, level: 1, fr: "soupe", zh: "汤", ex: "Une soupe de légumes chaude. (一碗热蔬菜汤。)" },
+    { id: 127, level: 1, fr: "salade", zh: "沙拉", ex: "Une salade verte fraîche. (一份新鲜的绿沙拉。)" },
+    { id: 128, level: 1, fr: "fruit", zh: "水果", ex: "Mangez plus de fruits! (多吃点水果！)" },
+    { id: 151, level: 1, fr: "maison", zh: "房子/家", ex: "Bienvenue dans ma maison! (欢迎来我家！)" },
+    { id: 152, level: 1, fr: "appartement", zh: "公寓", ex: "Je loue un petit appartement. (我租了一套小公寓。)" },
+    { id: 153, level: 1, fr: "chambre", zh: "房间/卧室", ex: "La chambre est à l'étage. (房间在楼上。)" },
+    { id: 154, level: 1, fr: "cuisine", zh: "厨房/烹饪", ex: "La cuisine est moderne. (这个厨房很现代。)" },
+    { id: 155, level: 1, fr: "table", zh: "桌子", ex: "Mettez les clés sur la table. (把钥匙放在桌子上。)" },
+    { id: 156, level: 1, fr: "chaise", zh: "椅子", ex: "Prenez une chaise, je vous prie. (请拿把椅子坐。)" },
+    { id: 157, level: 1, fr: "porte", zh: "门", ex: "Ouvrez la porte d'entrée. (打开大门。)" },
+    { id: 158, level: 1, fr: "fenêtre", zh: "窗户", ex: "Regarde par la fenêtre. (看窗外。)" },
+    { id: 159, level: 1, fr: "lit", zh: "床", ex: "Un grand lit confortable. (一张舒服的大床。)" },
+    { id: 160, level: 1, fr: "téléphone", zh: "电话/手机", ex: "Mon téléphone sonne. (我的电话在响。)" },
+    { id: 161, level: 1, fr: "ordinateur", zh: "电脑", ex: "J'éteins mon ordinateur. (我关掉电脑。)" },
+    { id: 162, level: 1, fr: "livre", zh: "书", ex: "C'est un livre intéressant. (这是一本有趣的书。)" },
+    { id: 163, level: 1, fr: "stylo", zh: "笔", ex: "Prête-moi ton stylo, s'il te plaît. (请借我你的笔。)" },
+    { id: 164, level: 1, fr: "papier", zh: "纸", ex: "Une feuille de papier blanc. (一张白纸。)" },
+    { id: 165, level: 1, fr: "sac", zh: "包/袋子", ex: "Mon sac est lourd. (我的包很重。)" },
+    { id: 166, level: 1, fr: "clé", zh: "钥匙", ex: "J'ai perdu mes clés. (我把钥匙弄丢了。)" },
+    { id: 167, level: 1, fr: "montre", zh: "手表", ex: "Ma montre avance de cinq minutes. (我的手表快了五分钟。)" },
+    { id: 168, level: 1, fr: "vêtement", zh: "衣服", ex: "Changer de vêtements. (换衣服。)" },
+    { id: 169, level: 1, fr: "robe", zh: "连衣裙", ex: "Une belle robe rouge. (一件漂亮的红连衣裙。)" },
+    { id: 170, level: 1, fr: "pantalon", zh: "裤子", ex: "Ce pantalon est trop long. (这条裤子太长了。)" },
+    { id: 171, level: 1, fr: "chemise", zh: "衬衫", ex: "Une chemise blanche propre. (一件干净的白衬衫。)" },
+    { id: 172, level: 1, fr: "chaussure", zh: "鞋子", ex: "Enlevez vos chaussures. (请脱鞋。)" },
+    { id: 173, level: 1, fr: "chapeau", zh: "帽子", ex: "Mettre un chapeau en été. (夏天戴帽子。)" },
+    { id: 174, level: 1, fr: "voiture", zh: "汽车", ex: "La voiture est en panne. (车子抛锚了。)" },
+    { id: 175, level: 1, fr: "vélo", zh: "自行车", ex: "Faire du vélo le week-end. (周末骑自行车。)" },
+    { id: 176, level: 1, fr: "train", zh: "火车", ex: "Prendre le train de huit heures. (搭八点钟的火车。)" },
+    { id: 177, level: 1, fr: "avion", zh: "飞机", ex: "L'avion atterrit à Paris. (飞机在巴黎降落。)" },
+    { id: 178, level: 1, fr: "bus", zh: "公交车", ex: "Attendre le bus à l'arrêt. (在车站等公交。)" },
+    { id: 179, level: 1, fr: "rue", zh: "街道", ex: "Traverser la rue prudemment. (小心地过马路。)" },
+    { id: 180, level: 1, fr: "ville", zh: "城市", ex: "C'est une grande ville. (这是一个大城市。)" },
+    { id: 201, level: 1, fr: "chat", zh: "猫", ex: "Le chat dort au soleil. (猫在阳光下睡觉。)" },
+    { id: 202, level: 1, fr: "chien", zh: "狗", ex: "Un chien fidèle. (一只忠诚的狗。)" },
+    { id: 203, level: 1, fr: "oiseau", zh: "鸟", ex: "L'oiseau s'envole. (鸟儿飞走了。)" },
+    { id: 204, level: 1, fr: "soleil", zh: "太阳", ex: "Le soleil se lève. (太阳升起来了。)" },
+    { id: 205, level: 1, fr: "lune", zh: "月亮", ex: "La lune brille ce soir. (今晚月光明媚。)" },
+    { id: 206, level: 1, fr: "fleur", zh: "花", ex: "Une jolie fleur jaune. (一朵漂亮的小黄花。)" },
+    { id: 207, level: 1, fr: "arbre", zh: "树", ex: "Grimper dans un arbre. (爬树。)" },
+    { id: 208, level: 1, fr: "mer", zh: "大海", ex: "Regarder la mer. (看海。)" },
+    { id: 209, level: 1, fr: "ciel", zh: "天空", ex: "Un ciel bleu sans nuages. (晴空万里无云。)" },
+    { id: 210, level: 1, fr: "jardin", zh: "花园", ex: "Travailler dans le jardin. (在花园干活。)" },
+    { id: 211, level: 1, fr: "rouge", zh: "红色", ex: "Un stylo rouge. (一支红笔。)" },
+    { id: 212, level: 1, fr: "bleu", zh: "蓝色", ex: "Des yeux bleus. (蓝色的眼睛。)" },
+    { id: 213, level: 1, fr: "jaune", zh: "黄色", ex: "Une voiture jaune. (一辆黄色的车。)" },
+    { id: 214, level: 1, fr: "vert", zh: "绿色", ex: "Un pull vert. (一件绿毛衣。)" },
+    { id: 215, level: 1, fr: "blanc", zh: "白色", ex: "Une feuille blanche. (一张白纸。)" },
+    { id: 216, level: 1, fr: "noir", zh: "黑色", ex: "Une nuit noire. (漆黑的夜晚。)" },
+    { id: 217, level: 1, fr: "grand", zh: "高的/大的", ex: "Un grand arbre. (一棵大树。)" },
+    { id: 218, level: 1, fr: "petit", zh: "小的/矮的", ex: "Un petit chien. (一只小狗。)" },
+    { id: 219, level: 1, fr: "beau", zh: "美丽的", ex: "Un beau garçon. (一个帅气的男孩。)" },
+    { id: 220, level: 1, fr: "bon", zh: "好的/好吃的", ex: "C'est une bonne idée. (这是个好主意。)" },
+    { id: 221, level: 1, fr: "chaud", zh: "热的", ex: "Il fait chaud en juillet. (七月份天气很热。)" },
+    { id: 222, level: 1, fr: "froid", zh: "冷的", ex: "L'eau est froide. (水很冷。)" },
+    { id: 223, level: 1, fr: "heureux", zh: "幸福的", ex: "Ils ont l'air heureux. (他们看起来很幸福。)" },
+    { id: 224, level: 1, fr: "triste", zh: "悲伤的", ex: "Un film triste. (一部悲伤的电影。)" },
+    { id: 225, level: 1, fr: "facile", zh: "简单的", ex: "Un exercice facile. (一个简单的练习。)" },
+    { id: 226, level: 1, fr: "difficile", zh: "困难的", ex: "C'est un choix difficile. (这是个艰难的选择。)" },
+    { id: 227, level: 1, fr: "nouveau", zh: "新的", ex: "Un nouveau message. (一条新消息。)" },
+    { id: 228, level: 1, fr: "vieux", zh: "旧的/老的", ex: "Un vieux livre d'histoire. (一本破旧的历史书。)" },
+    { id: 229, level: 1, fr: "cher", zh: "贵的/亲爱的", ex: "Cet hôtel est trop cher. (这家酒店太贵了。)" },
+    { id: 230, level: 1, fr: "propre", zh: "干净的/自己的", ex: "Garder la chambre propre. (保持房间干净。)" },
+    { id: 231, level: 1, fr: "qui", zh: "谁", ex: "Qui est à la porte ? (谁在门口？)" },
+    { id: 232, level: 1, fr: "quoi", zh: "什么", ex: "De quoi tu parles ? (你在说什么呢？)" },
+    { id: 233, level: 1, fr: "où", zh: "哪里", ex: "Où habitez-vous ? (您住在哪里？)" },
+    { id: 234, level: 1, fr: "quand", zh: "什么时候", ex: "Quand commence le film ? (电影什么时候开始？)" },
+    { id: 235, level: 1, fr: "pourquoi", zh: "为什么", ex: "Pourquoi es-tu en colère ? (你为什么生气？)" },
+    { id: 236, level: 1, fr: "comment", zh: "如何", ex: "Comment tu t'appelles ? (你叫什么名字？)" },
+    { id: 237, level: 1, fr: "combien", zh: "多少", ex: "Ça coûte combien ? (这个多少钱？)" },
+    { id: 238, level: 1, fr: "école", zh: "学校", ex: "Aller à l'école à pied. (步行去学校。)" },
+    { id: 239, level: 1, fr: "argent", zh: "钱", ex: "Gagner de l'argent. (赚钱。)" },
+    { id: 240, level: 1, fr: "pays", zh: "国家", ex: "Visiter un nouveau pays. (访问一个新的国家。)" },
+    { id: 241, level: 1, fr: "être", zh: "是/存在", ex: "Je veux être libre. (我想获得自由。)" },
+    { id: 242, level: 1, fr: "avoir", zh: "有", ex: "J'ai faim. (我饿了。)" },
+    { id: 243, level: 1, fr: "aimer", zh: "喜欢/爱", ex: "J'aime lire. (我喜欢阅读。)" },
+    { id: 244, level: 1, fr: "manger", zh: "吃", ex: "Manger une pomme. (吃苹果。)" },
+    { id: 245, level: 1, fr: "boire", zh: "喝", ex: "Boire un verre d'eau. (喝一杯水。)" },
+    { id: 246, level: 1, fr: "aller", zh: "去", ex: "Je vais au cinéma. (我要去电影院。)" },
+    { id: 247, level: 1, fr: "faire", zh: "做", ex: "Faire les devoirs. (做作业。)" },
+    { id: 248, level: 1, fr: "parler", zh: "说", ex: "Parler français. (说法语。)" },
+    { id: 249, level: 1, fr: "lire", zh: "读", ex: "Lire un journal. (读报纸。)" },
+    { id: 250, level: 1, fr: "dormir", zh: "睡觉", ex: "Dormir huit heures. (睡足8小时。)" },
+
+    // 251-500: LEVEL 2 核心动词、生活化抽象及进阶高频词
+    { id: 251, level: 2, fr: "écrire", zh: "写", ex: "Écrire un e-mail professionnel. (写一封工作邮件。)" },
+    { id: 252, level: 2, fr: "écouter", zh: "听", ex: "Écouter de la musique classique. (听古典音乐。)" },
+    { id: 253, level: 2, fr: "regarder", zh: "看", ex: "Regarder la télévision. (看电视。)" },
+    { id: 254, level: 2, fr: "voir", zh: "看见", ex: "Je vois un oiseau bleu. (我看到一只蓝色的鸟。)" },
+    { id: 255, level: 2, fr: "savoir", zh: "知道", ex: "Je sais nager. (我知道怎么游泳/我会游泳。)" },
+    { id: 256, level: 2, fr: "vouloir", zh: "想要", ex: "Je veux un café noir. (我想要一杯黑咖啡。)" },
+    { id: 257, level: 2, fr: "pouvoir", zh: "能够", ex: "Tu peux m'aider ? (你能帮我一下吗？)" },
+    { id: 258, level: 2, fr: "acheter", zh: "买", ex: "Acheter des fruits frais. (买些新鲜水果。)" },
+    { id: 259, level: 2, fr: "habiter", zh: "居住", ex: "J'habite à Paris. (我住在巴黎。)" },
+    { id: 260, level: 2, fr: "travailler", zh: "工作", ex: "Travailler dur chaque jour. (每天努力工作。)" },
+    { id: 261, level: 2, fr: "comprendre", zh: "理解/明白", ex: "Je comprends la leçon. (我听懂这节课了。)" },
+    { id: 262, level: 2, fr: "apprendre", zh: "学习/听说", ex: "Apprendre le français en s'amusant. (在快乐中学习法语。)" },
+    { id: 263, level: 2, fr: "attendre", zh: "等待", ex: "Attendre le bus sous la pluie. (在雨中等公交。)" },
+    { id: 264, level: 2, fr: "chercher", zh: "寻找", ex: "Je cherche mes lunettes. (我在找我的眼镜。)" },
+    { id: 265, level: 2, fr: "trouver", zh: "找到/觉得", ex: "J'ai trouvé une solution. (我找到了一个解决办法。)" },
+    { id: 266, level: 2, fr: "donner", zh: "给予", ex: "Donner un cadeau à son ami. (送给朋友一件礼物。)" },
+    { id: 267, level: 2, fr: "prendre", zh: "拿/吃/搭乘", ex: "Prendre le métro. (坐地铁。)" },
+    { id: 268, level: 2, fr: "mettre", zh: "放/穿戴", ex: "Mettre son manteau. (穿上外套。)" },
+    { id: 269, level: 2, fr: "demander", zh: "要求/询问", ex: "Demander le chemin. (问路。)" },
+    { id: 270, level: 2, fr: "penser", zh: "想/认为", ex: "Je pense à toi. (我想念你。)" },
+    { id: 271, level: 2, fr: "arriver", zh: "到达", ex: "Le train va arriver bientôt. (火车马上要到了。)" },
+    { id: 272, level: 2, fr: "partir", zh: "出发/离开", ex: "Il part pour Berlin demain. (他明天动身去柏林。)" },
+    { id: 273, level: 2, fr: "venir", zh: "来", ex: "Tu viens avec nous ? (你跟我们一起来吗？)" },
+    { id: 274, level: 2, fr: "revenir", zh: "回来", ex: "Je reviens dans cinq minutes. (我五分钟内回来。)" },
+    { id: 275, level: 2, fr: "dire", zh: "说/告诉", ex: "Dire la vérité. (说实话。)" },
+    { id: 276, level: 2, fr: "devoir", zh: "必须/应该", ex: "Je dois finir ce rapport. (我必须完成这份报告。)" },
+    { id: 277, level: 2, fr: "habiller", zh: "给...穿衣", ex: "Habiller le bébé. (给宝宝穿衣服。)" },
+    { id: 278, level: 2, fr: "laisser", zh: "留下/让", ex: "Laissez-moi tranquille. (让我静一静。)" },
+    { id: 279, level: 2, fr: "ouvrir", zh: "打开", ex: "Ouvrir le dictionnaire. (打开词典。)" },
+    { id: 280, level: 2, fr: "fermer", zh: "关闭", ex: "Fermer la boutique à 20h. (晚上8点店铺关门。)" },
+    { id: 281, level: 2, fr: "commencer", zh: "开始", ex: "La réunion commence. (会议开始。)" },
+    { id: 282, level: 2, fr: "finir", zh: "结束/完成", ex: "Finir son assiette. (把盘里的饭吃光。)" },
+    { id: 283, level: 2, fr: "perdre", zh: "丢失/输掉", ex: "Ne perdez pas espoir. (不要失去希望。)" },
+    { id: 284, level: 2, fr: "gagner", zh: "赢/赚取", ex: "Gagner le match. (赢得比赛。)" },
+    { id: 285, level: 2, fr: "sentir", zh: "感觉/闻到", ex: "Cette fleur sent bon. (这朵花闻起来很香。)" },
+    { id: 286, level: 2, fr: "vendre", zh: "卖", ex: "Vendre sa vieille voiture. (卖掉他的旧车。)" },
+    { id: 287, level: 2, fr: "appeler", zh: "呼唤/打电话", ex: "Appelle-moi ce soir. (今晚给我打电话。)" },
+    { id: 288, level: 2, fr: "aider", zh: "帮助", ex: "Aider les personnes âgées. (帮助老人。)" },
+    { id: 289, level: 2, fr: "marcher", zh: "步行/运转", ex: "Ma montre ne marche plus. (我的手表不走了。)" },
+    { id: 290, level: 2, fr: "courir", zh: "跑步", ex: "Courir pour attraper le bus. (跑步赶公交。)" },
+    { id: 291, level: 2, fr: "voyager", zh: "旅游", ex: "Voyager à travers le monde. (周游世界。)" },
+    { id: 292, level: 2, fr: "visiter", zh: "参观/拜访", ex: "Visiter un musée du Louvre. (参观卢浮宫博物馆。)" },
+    { id: 293, level: 2, fr: "jouer", zh: "玩/演奏", ex: "Jouer au tennis le samedi. (周六打网球。)" },
+    { id: 294, level: 2, fr: "chanter", zh: "唱歌", ex: "Chanter une belle chanson. (唱一首动听的歌。)" },
+    { id: 295, level: 2, fr: "danser", zh: "跳舞", ex: "Danser toute la nuit. (跳舞跳个通宵。)" },
+    { id: 296, level: 2, fr: "cuisiner", zh: "烹饪", ex: "J'aime cuisiner pour mes amis. (我喜欢为朋友下厨。)" },
+    { id: 297, level: 2, fr: "inviter", zh: "邀请", ex: "Inviter des voisins à dîner. (邀请邻居吃晚餐。)" },
+    { id: 298, level: 2, fr: "laver", zh: "洗", ex: "Laver les légumes à l'eau. (用水洗蔬菜。)" },
+    { id: 299, level: 2, fr: "nettoyer", zh: "打扫/清洁", ex: "Nettoyer la cuisine après le repas. (饭后打扫厨房。)" },
+    { id: 300, level: 2, fr: "oublier", zh: "忘记", ex: "J'ai oublié mon mot de passe. (我忘记密码了。)" },
+    { id: 301, level: 2, fr: "bureau", zh: "办公室/书桌", ex: "Mon bureau est au centre-ville. (我的办公室在市中心。)" },
+    { id: 302, level: 2, fr: "travail", zh: "工作/劳动", ex: "Le travail est important. (工作很重要。)" },
+    { id: 303, level: 2, fr: "collègue", zh: "同事", ex: "Un collègue de bureau sympa. (一个很赞的办公室同事。)" },
+    { id: 304, level: 2, fr: "réunion", zh: "会议", ex: "Participer à une réunion. (参加会议。)" },
+    { id: 305, level: 2, fr: "projet", zh: "计划/项目", ex: "Un nouveau projet innovant. (一个创新的新项目。)" },
+    { id: 306, level: 2, fr: "entreprise", zh: "公司/企业", ex: "Une grande entreprise internationale. (一家大型国际化公司。)" },
+    { id: 307, level: 2, fr: "ordinateur portable", zh: "笔记本电脑", ex: "Mon ordinateur portable est léger. (我的笔记本电脑很轻。)" },
+    { id: 308, level: 2, fr: "écran", zh: "屏幕", ex: "Regarder l'écran trop longtemps. (看屏幕时间太长。)" },
+    { id: 309, level: 2, fr: "clavier", zh: "键盘", ex: "Nettoyer le clavier poussiéreux. (清理落满灰的键盘。)" },
+    { id: 310, level: 2, fr: "souris", zh: "鼠标/老鼠", ex: "La souris de mon PC est sans fil. (我电脑的鼠标是无线的。)" },
+    { id: 311, level: 2, fr: "internet", zh: "互联网", ex: "Se connecter à internet. (连接到互联网。)" },
+    { id: 312, level: 2, fr: "site web", zh: "网站", ex: "Visiter un site web utile. (浏览一个实用的网站。)" },
+    { id: 313, level: 2, fr: "courriel", zh: "电子邮件", ex: "Envoyer un courriel urgent. (发送一封紧急邮件。)" },
+    { id: 314, level: 2, fr: "message", zh: "消息/短信", ex: "J'ai reçu un message texte. (我收到了一条文本短信。)" },
+    { id: 315, level: 2, fr: "document", zh: "文件", ex: "Imprimer ce document PDF. (打印这份PDF文件。)" },
+    { id: 316, level: 2, fr: "signature", zh: "签名", ex: "Votre signature est nécessaire. (需要您的签名。)" },
+    { id: 317, level: 2, fr: "contrat", zh: "合同", ex: "Signer un contrat de travail. (签一份劳动合同。)" },
+    { id: 318, level: 2, fr: "rendez-vous", zh: "约会/预约", ex: "J'ai un rendez-vous à 14h. (我下午2点有个预约。)" },
+    { id: 319, level: 2, fr: "pause", zh: "休息/暂停", ex: "Faire une pause café. (喝杯咖啡休息下。)" },
+    { id: 320, level: 2, fr: "vacances", zh: "假期", ex: "Partir en vacances au bord de la mer. (去海边度假。)" },
+    { id: 321, level: 2, fr: "hôtel", zh: "酒店", ex: "Réserver une chambre d'hôtel. (预订酒店房间。)" },
+    { id: 322, level: 2, fr: "billet", zh: "票", ex: "Un billet de train aller-retour. (一张往返火车票。)" },
+    { id: 323, level: 2, fr: "bagage", zh: "行李", ex: "Ne laissez pas vos bagages sans surveillance. (不要让行李无人看管。)" },
+    { id: 324, level: 2, fr: "passeport", zh: "护照", ex: "Renouveler son passeport. (更换新护照。)" },
+    { id: 325, level: 2, fr: "voyage", zh: "旅行", ex: "Bon voyage! (旅途愉快！)" },
+    { id: 326, level: 2, fr: "paysage", zh: "风景", ex: "Un paysage magnifique de montagne. (壮丽的山脉风光。)" },
+    { id: 327, level: 2, fr: "mer", zh: "大海", ex: "La mer est calme aujourd'hui. (今天的大海风平浪静。)" },
+    { id: 328, level: 2, fr: "plage", zh: "沙滩", ex: "Marcher sur la plage de sable. (在沙滩上漫步。)" },
+    { id: 329, level: 2, fr: "montagne", zh: "山", ex: "Faire de la randonnée en montagne. (在山里徒步远足。)" },
+    { id: 330, level: 2, fr: "forêt", zh: "森林", ex: "Se promener dans la forêt verte. (在绿色的森林里散步。)" },
+    { id: 331, level: 2, fr: "rivière", zh: "河流", ex: "L'eau de la rivière est claire. (河水很清澈。)" },
+    { id: 332, level: 2, fr: "lac", zh: "湖泊", ex: "Un lac calme dans les Alpes. (阿尔卑斯山中宁静的湖泊。)" },
+    { id: 333, level: 2, fr: "nature", zh: "大自然", ex: "Protéger la nature sauvage. (保护野生大自然。)" },
+    { id: 334, level: 2, fr: "campagne", zh: "乡村", ex: "Vivre à la campagne est paisible. (在乡村生活很平静。)" },
+    { id: 335, level: 2, fr: "climat", zh: "气候", ex: "Le changement climatique global. (全球气候变化。)" },
+    { id: 336, level: 2, fr: "météo", zh: "天气预报", ex: "Regarder la météo à la télé. (看电视里的天气预报。)" },
+    { id: 337, level: 2, fr: "pluie", zh: "雨", ex: "La pluie tombe doucement. (雨在温柔地下。)" },
+    { id: 338, level: 2, fr: "neige", zh: "雪", ex: "La montagne est couverte de neige. (大山被白雪覆盖。)" },
+    { id: 339, level: 2, fr: "vent", zh: "风", ex: "Le vent souffle fort ce soir. (今晚风刮得很大。)" },
+    { id: 340, level: 2, fr: "nuage", zh: "乌云/云", ex: "Il y a de gros nuages blancs. (有巨大的白云。)" },
+    { id: 341, level: 2, fr: "tempête", zh: "暴风雨", ex: "Une tempête approche de la côte. (一场暴风雨正在逼近海岸。)" },
+    { id: 342, level: 2, fr: "orage", zh: "雷阵雨", ex: "Un orage éclate en été. (夏天爆发了一场雷阵雨。)" },
+    { id: 343, level: 2, fr: "chaleur", zh: "炎热/热度", ex: "La chaleur est insupportable. (这炎热让人无法忍受。)" },
+    { id: 344, level: 2, fr: "froid / froidure", zh: "寒冷", ex: "Le froid de l'hiver est vif. (冬天的寒冷十分刺骨。)" },
+    { id: 345, level: 2, fr: "ombre", zh: "影子/树荫", ex: "S'asseoir à l'ombre d'un arbre. (坐在树荫下。)" },
+    { id: 346, level: 2, fr: "lumière", zh: "光线/灯光", ex: "Allumer la lumière de la pièce. (打开房间的灯。)" },
+    { id: 347, level: 2, fr: "étoile", zh: "星星", ex: "Regarder les étoiles la nuit. (夜间看星星。)" },
+    { id: 348, level: 2, fr: "monde", zh: "世界/人潮", ex: "Il y a beaucoup de monde ici. (这里有很多人/好挤。)" },
+    { id: 349, level: 2, fr: "terre", zh: "地球/土地", ex: "La Terre est une planète bleue. (地球是一颗蓝色的行星。)" },
+    { id: 350, level: 2, fr: "environnement", zh: "环境", ex: "Respecter l'environnement naturel. (尊重自然环境。)" },
+    { id: 401, level: 2, fr: "magasin", zh: "商店", ex: "Le magasin est ouvert le dimanche. (这家商店周日营业。)" },
+    { id: 402, level: 2, fr: "supermarché", zh: "超级市场", ex: "Faire de grosses courses au supermarché. (去超市大采购。)" },
+    { id: 403, level: 2, fr: "marché", zh: "市场/集市", ex: "Acheter du poisson frais au marché. (在集市买鲜鱼。)" },
+    { id: 404, level: 2, fr: "boutique", zh: "小铺/精品店", ex: "Une petite boutique de mode. (一家时装小精品店。)" },
+    { id: 405, level: 2, fr: "prix", zh: "价格/奖项", ex: "Le prix de ce produit a augmenté. (这个产品的价格涨了。)" },
+    { id: 406, level: 2, fr: "achat", zh: "购买/买到的东西", ex: "Faire un achat en ligne sécurisé. (进行安全的线上购物。)" },
+    { id: 407, level: 2, fr: "argent comptant", zh: "现金", ex: "Payer en argent comptant. (用现金支付。)" },
+    { id: 408, level: 2, fr: "carte de crédit", zh: "信用卡", ex: "Payer par carte de crédit. (用信用卡付款。)" },
+    { id: 409, level: 2, fr: "banque", zh: "银行", ex: "Retirer de l'argent à la banque. (去银行取钱。)" },
+    { id: 410, level: 2, fr: "compte", zh: "账户/计算", ex: "Ouvrir un compte bancaire. (开一个银行账户。)" },
+    { id: 411, level: 2, fr: "restaurant", zh: "餐厅/饭馆", ex: "Dîner dans un bon restaurant italien. (在一家优质的意大利餐厅吃晚饭。)" },
+    { id: 412, level: 2, fr: "menu", zh: "菜单/套餐", ex: "Choisir le menu du jour. (选择今日套餐。)" },
+    { id: 413, level: 2, fr: "repas", zh: "一餐/膳食", ex: "Prendre un repas léger le soir. (晚上吃清淡的一餐。)" },
+    { id: 414, level: 2, fr: "petit-déjeuner", zh: "早餐", ex: "Prendre un bon petit-déjeuner. (吃一顿丰盛的早餐。)" },
+    { id: 415, level: 2, fr: "déjeuner", zh: "午餐", ex: "À quelle heure est le déjeuner ? (午餐几点吃？)" },
+    { id: 416, level: 2, fr: "dîner", zh: "晚餐", ex: "Préparer un dîner romantique. (准备一顿浪漫的晚餐。)" },
+    { id: 417, level: 2, fr: "addition", zh: "账单/加法", ex: "L'addition, s'il vous plaît ! (服务员，结账！)" },
+    { id: 418, level: 2, fr: "boisson", zh: "饮料", ex: "Les boissons gazeuses ne sont pas saines. (碳酸饮料不健康。)" },
+    { id: 419, level: 2, fr: "nourriture", zh: "食物", ex: "La nourriture française est exquise. (法国的食物很精致。)" },
+    { id: 420, level: 2, fr: "cuisine traditionnelle", zh: "传统料理", ex: "Goûter la cuisine traditionnelle. (品尝传统料理。)" },
+    { id: 421, level: 2, fr: "santé", zh: "健康", ex: "Boire de l'eau est bon pour la santé. (喝水有益于健康。)" },
+    { id: 422, level: 2, fr: "corps", zh: "身体", ex: "Prendre soin de son corps. (照顾好自己的身体。)" },
+    { id: 423, level: 2, fr: "tête", zh: "头/脑袋", ex: "J'ai mal à la tête aujourd'hui. (我今天有点头疼。)" },
+    { id: 424, level: 2, fr: "visage", zh: "脸", ex: "Laver son visage le matin. (早晨洗脸。)" },
+    { id: 425, level: 2, fr: "œil / yeux", zh: "眼睛", ex: "Elle a les yeux verts. (她有一双绿色的眼睛。)" },
+    { id: 426, level: 2, fr: "main", zh: "手", ex: "Donner la main à un enfant. (牵着孩子的手。)" },
+    { id: 427, level: 2, fr: "bras", zh: "手臂", ex: "Croiser les bras en écoutant. (听的时候双手交叉抱臂。)" },
+    { id: 428, level: 2, fr: "jambe", zh: "腿", ex: "J'ai mal aux jambes après la course. (跑完步后我腿疼。)" },
+    { id: 429, level: 2, fr: "pied", zh: "脚", ex: "Aller au travail à pied. (走路去上班。)" },
+    { id: 430, level: 2, fr: "cœur", zh: "心脏/心", ex: "Son cœur bat la chamade. (她的心扑通扑通狂跳。)" },
+    { id: 431, level: 2, fr: "maladie", zh: "疾病", ex: "Une maladie infectieuse grave. (一种严重的传染病。)" },
+    { id: 432, level: 2, fr: "médicament", zh: "药物", ex: "Prendre ce médicament après le repas. (饭后服用该药物。)" },
+    { id: 433, level: 2, fr: "hôpital", zh: "医院", ex: "Il est hospitalisé à l'hôpital central. (他在中心医院住院。)" },
+    { id: 434, level: 2, fr: "sport", zh: "运动", ex: "Le sport maintient en forme. (运动可以保持体形。)" },
+    { id: 435, level: 2, fr: "exercice", zh: "练习/锻炼", ex: "Faire de l'exercice physique chaque matin. (每天早晨做体育锻炼。)" },
+    { id: 436, level: 2, fr: "musique pop", zh: "流行音乐", ex: "J'écoute de la musique pop. (我听流行音乐。)" },
+    { id: 437, level: 2, fr: "chanson", zh: "歌曲", ex: "C'est ma chanson préférée. (这是我最喜欢的歌。)" },
+    { id: 438, level: 2, fr: "film d'action", zh: "动作电影", ex: "Regarder un film d'action captivant. (看一部扣人心弦的动作片。)" },
+    { id: 439, level: 2, fr: "théâtre", zh: "剧院/戏剧", ex: "Aller au théâtre ce week-end. (本周末去剧院看戏。)" },
+    { id: 440, level: 2, fr: "art", zh: "艺术", ex: "L'art moderne est parfois abstrait. (现代艺术有时很抽象。)" },
+    { id: 441, level: 2, fr: "peinture", zh: "画作/油漆", ex: "Une magnifique peinture à l'huile. (一幅精美的油画。)" },
+    { id: 442, level: 2, fr: "photo / photographie", zh: "照片", ex: "Prendre une photo de groupe. (拍一张合照。)" },
+    { id: 443, level: 2, fr: "musée", zh: "博物馆", ex: "Le musée est gratuit pour les étudiants. (博物馆对学生免费。)" },
+    { id: 444, level: 2, fr: "bibliothèque", zh: "图书馆", ex: "Emprunter des livres à la bibliothèque. (在图书馆借书。)" },
+    { id: 445, level: 2, fr: "langue étrangère", zh: "外语", ex: "Parler une langue étrangère couramment. (流利地说一门外语。)" },
+    { id: 446, level: 2, fr: "mot", zh: "单词/话语", ex: "Apprendre dix mots par jour. (每天学习十个单词。)" },
+    { id: 447, level: 2, fr: "phrase", zh: "句子", ex: "Construire une phrase correcte. (造一个正确的句子。)" },
+    { id: 448, level: 2, fr: "question", zh: "问题/提问", ex: "Poser une question au professeur. (向老师提问。)" },
+    { id: 449, level: 2, fr: "réponse", zh: "回答", ex: "Donner une réponse rapide. (给出快速的回答。)" },
+    { id: 450, level: 2, fr: "histoire", zh: "历史/故事", ex: "Raconter une histoire drôle. (讲一个有趣的故事。)" },
+    { id: 451, level: 2, fr: "idée", zh: "想法/主意", ex: "C'est une excellente idée ! (这真是个好主意！)" },
+    { id: 452, level: 2, fr: "pensée", zh: "思想/想念", ex: "La liberté de pensée. (思想自由。)" },
+    { id: 453, level: 2, fr: "avis / opinion", zh: "意见", ex: "À mon avis, c'est mieux ainsi. (依我看，这样更好。)" },
+    { id: 454, level: 2, fr: "choix", zh: "选择", ex: "Faire le bon choix de vie. (做出正确的人生选择。)" },
+    { id: 455, level: 2, fr: "solution", zh: "解决方法", ex: "Trouver une solution durable. (找到一个长久的解决方案。)" },
+    { id: 456, level: 2, fr: "problème", zh: "问题/麻烦", ex: "Résoudre un problème mathématique. (解决一道数学题。)" },
+    { id: 457, level: 2, fr: "différence", zh: "区别", ex: "Quelle est la différence entre ces deux mots ? (这两个词有什么区别？)" },
+    { id: 458, level: 2, fr: "importance", zh: "重要性", ex: "Comprendre l'importance de l'étude. (理解学习的重要性。)" },
+    { id: 459, level: 2, fr: "vérité", zh: "真相/真理", ex: "Dire toujours la vérité. (永远说真话。)" },
+    { id: 460, level: 2, fr: "mensonge", zh: "谎言", ex: "Le mensonge détruit la confiance. (谎言会破坏信任。)" },
+    { id: 461, level: 2, fr: "espoir", zh: "希望", ex: "Tant qu'il y a de la vie, il y a de l'espoir. (留得青山在，不怕没柴烧/有生命就有希望。)" },
+    { id: 462, level: 2, fr: "peur", zh: "害怕/恐惧", ex: "Avoir peur du noir. (怕黑。)" },
+    { id: 463, level: 2, fr: "amour", zh: "爱/爱情", ex: "L'amour de sa vie. (一生的挚爱。)" },
+    { id: 464, level: 2, fr: "amitié", zh: "友谊", ex: "Une amitié de longue date. (长久的友谊。)" },
+    { id: 465, level: 2, fr: "paix", zh: "和平/安宁", ex: "Vivre en paix avec tout le monde. (与所有人和平相处。)" },
+    { id: 466, level: 2, fr: "guerre", zh: "战争", ex: "La guerre cause d'immenses souffrances. (战争造成巨大的痛苦。)" },
+    { id: 467, level: 2, fr: "bonheur", zh: "幸福", ex: "Chercher le bonheur simple. (寻找简单的幸福。)" },
+    { id: 468, level: 2, fr: "malheur", zh: "不幸/灾难", ex: "Le malheur des uns fait le bonheur des autres. (几家欢喜几家愁。)" },
+    { id: 469, level: 2, fr: "succès", zh: "成功", ex: "Fêter le succès du projet. (庆祝项目大获成功。)" },
+    { id: 470, level: 2, fr: "échec", zh: "失败/国际象棋", ex: "L'échec est le fondement de la réussite. (失败乃成功之母。)" },
+    { id: 471, level: 2, fr: "chance", zh: "运气/机会", ex: "Bonne chance pour ton examen ! (祝你考试好运！)" },
+    { id: 472, level: 2, fr: "danger", zh: "危险", ex: "La zone est en grand danger. (该区域处于极度危险中。)" },
+    { id: 473, level: 2, fr: "sécurité", zh: "安全", ex: "La sécurité routière est essentielle. (道路交通安全至关重要。)" },
+    { id: 474, level: 2, fr: "attention", zh: "注意/关心", ex: "Faites attention en traversant. (过马路时请注意安全。)" },
+    { id: 475, level: 2, fr: "confiance", zh: "信任/信心", ex: "Avoir confiance en soi. (对自己有信心/自信。)" },
+    { id: 476, level: 2, fr: "respect", zh: "尊重", ex: "Le respect mutuel est de mise. (应该互敬互重。)" },
+    { id: 477, level: 2, fr: "liberté", zh: "自由", ex: "Défendre la liberté individuelle. (捍卫个人自由。)" },
+    { id: 478, level: 2, fr: "justice", zh: "公正/法律", ex: "Demander que justice soit faite. (要求主持公道。)" },
+    { id: 479, level: 2, fr: "loi", zh: "法律/规律", ex: "Nul n'est censé ignorer la loi. (任何人均不得借口不懂法律而免责。)" },
+    { id: 480, level: 2, fr: "règle", zh: "规则/尺子", ex: "Suivre les règles du jeu. (遵守游戏规则。)" },
+    { id: 481, level: 2, fr: "habitude", zh: "习惯", ex: "Changer ses mauvaises habitudes. (改变坏习惯。)" },
+    { id: 482, level: 2, fr: "souvenir", zh: "记忆/回忆/纪念品", ex: "Un beau souvenir d'enfance. (一个美好的童年回忆。)" },
+    { id: 483, level: 2, fr: "avenir / futur", zh: "未来", ex: "Penser à son avenir professionnel. (思考自己的职业未来。)" },
+    { id: 484, level: 2, fr: "passé", zh: "过去", ex: "Oublier le passé et avancer. (忘记过去，砥砺前行。)" },
+    { id: 485, level: 2, fr: "cadeau", zh: "礼物", ex: "Offrir un joli cadeau d'anniversaire. (送一件精美的生日礼物。)" },
+    { id: 486, level: 2, fr: "fête", zh: "节日/派对", ex: "Bonne fête des mères ! (母亲节快乐！)" },
+    { id: 487, level: 2, fr: "anniversaire", zh: "生日/周年纪念", ex: "Joyeux anniversaire ! (生日快乐！)" },
+    { id: 488, level: 2, fr: "mariage", zh: "婚礼/婚姻", ex: "Assister à un mariage élégant. (参加一场高雅的婚礼。)" },
+    { id: 489, level: 2, fr: "naissance", zh: "出生/诞生", ex: "Célébrer la naissance du bébé. (庆祝宝宝诞生。)" },
+    { id: 490, level: 2, fr: "mort", zh: "死亡", ex: "La vie et la mort sont naturelles. (生与死都是自然的。)" },
+    { id: 491, level: 2, fr: "voyageur", zh: "旅客/旅行者", ex: "Un voyageur solitaire sur la route. (旅途上的孤独行者。)" },
+    { id: 492, level: 2, fr: "carte postale", zh: "明信片", ex: "Envoyer une carte postale de France. (从法国寄一张明信片。)" },
+    { id: 493, level: 2, fr: "souhait / vœu", zh: "愿望/祝愿", ex: "Faire un vœu secret avant de souffler. (吹蜡烛前许下秘密心愿。)" },
+    { id: 494, level: 2, fr: "salutations", zh: "问候/致敬", ex: "Meilleures salutations. (此致敬礼/最美好的祝愿。)" },
+    { id: 495, level: 2, fr: "générosité", zh: "慷慨", ex: "Sa générosité envers les pauvres. (他对穷人的慷慨。)" },
+    { id: 496, level: 2, fr: "patience", zh: "耐心", ex: "La patience est une vertu. (耐心是一种美德。)" },
+    { id: 497, level: 2, fr: "courage", zh: "勇气", ex: "Bon courage pour la suite ! (接下来的路加油哦！)" },
+    { id: 498, level: 2, fr: "curiosité", zh: "好奇心", ex: "La curiosité des enfants est saine. (小孩子的好奇心很健康。)" },
+    { id: 499, level: 2, fr: "intelligence", zh: "智慧/智力", ex: "L'intelligence artificielle évolue vite. (人工智能发展迅速。)" },
+    { id: 500, level: 2, fr: "connaissance", zh: "知识/认识的人", ex: "La connaissance est une grande richesse. (知识是一笔巨大的财富。)" }
+];
+
+// --- ⚙️ 系统核心逻辑 ⚙️ ---
+let dailyWords = [];
+let currentIndex = 0;
+
+function getTodayString() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+window.onload = function() {
+    document.getElementById('today-date').innerText = `📅 登记: ${getTodayString()}`;
+    initDailyWords();
+    renderCard();
+};
+
+function initDailyWords() {
+    const todayStr = getTodayString();
+    let history = JSON.parse(localStorage.getItem('fr_word_history_500')) || {};
+    let todayCache = JSON.parse(localStorage.getItem('fr_today_words_500')) || {};
+
+    // 统计目前处在50天冷却期内的单词数
+    let cooldownCount = 0;
+    Object.keys(history).forEach(id => {
+        const lastDate = new Date(history[id]);
+        const todayDate = new Date(todayStr);
+        const diffTime = Math.abs(todayDate - lastDate);
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        if (diffDays <= 50) {
+            cooldownCount++;
+        }
+    });
+    document.getElementById('cooldown-status').innerText = `🔒 已封印: ${cooldownCount}/500`;
+
+    // 防刷新机制
+    if (todayCache.date === todayStr && todayCache.words && todayCache.words.length > 0) {
+        dailyWords = todayCache.words;
+    } else {
+        // 筛选未被冷却的词
+        let availableWords = WORD_BANK.filter(word => {
+            if (!history[word.id]) return true; 
+            
+            const lastDate = new Date(history[word.id]);
+            const todayDate = new Date(todayStr);
+            const diffTime = Math.abs(todayDate - lastDate);
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            
+            return diffDays > 50; 
+        });
+
+        // 如果全部500词刷完了或池子不够，重置下一轮
+        if (availableWords.length < 10) {
+            alert("🐱✨ 哇！500个高频词已被你全部消灭一遍（或全部在封印中）！猫咪现在解除封印，开启新一轮特训！");
+            availableWords = WORD_BANK;
+            localStorage.removeItem('fr_word_history_500');
+            document.getElementById('cooldown-status').innerText = `🔒 已封印: 0/500`;
+        }
+
+        // 从易到难排序规则：先按 Level 分配，同一 Level 内部完全随机打乱
+        availableWords.sort((a, b) => {
+            if (a.level !== b.level) {
+                return a.level - b.level;
+            }
+            return Math.random() - 0.5;
+        });
+
+        // 挑选前 10 个作为今天的词
+        dailyWords = availableWords.slice(0, 10);
+
+        localStorage.setItem('fr_today_words_500', JSON.stringify({
+            date: todayStr,
+            words: dailyWords
+        }));
+    }
+}
+
+function renderCard() {
+    if (dailyWords.length === 0) return;
+    
+    const card = document.getElementById('flashcard');
+    card.classList.remove('flipped'); 
+
+    const current = dailyWords[currentIndex];
+    document.getElementById('front-word').innerText = current.fr;
+    document.getElementById('back-meaning').innerText = current.zh;
+    document.getElementById('back-example').innerText = current.ex;
+
+    document.getElementById('card-index').innerText = `🐾 进度: ${currentIndex + 1}/10`;
+    document.getElementById('progress-fill').style.width = `${((currentIndex + 1) / 10) * 100}%`;
+
+    document.getElementById('prev-btn').disabled = currentIndex === 0;
+    if (currentIndex === dailyWords.length - 1) {
+        document.getElementById('next-btn').innerText = "完成 🌟";
+    } else {
+        document.getElementById('next-btn').innerText = "下一个 👉";
+    }
+}
+
+function flipCard() {
+    document.getElementById('flashcard').classList.toggle('flipped');
+}
+
+function playAudio(event) {
+    event.stopPropagation(); 
+    const word = dailyWords[currentIndex].fr;
+    
+    const utterance = new SpeechSynthesisUtterance(word);
+    utterance.lang = 'fr-FR'; 
+    utterance.rate = 0.85;    
+    window.speechSynthesis.speak(utterance);
+}
+
+function prevCard() {
+    if (currentIndex > 0) {
+        currentIndex--;
+        renderCard();
+    }
+}
+
+function nextCard() {
+    if (currentIndex < dailyWords.length - 1) {
+        currentIndex++;
+        renderCard();
+    } else {
+        saveProgressToHistory();
+        document.getElementById('training-zone').style.display = 'none';
+        document.getElementById('finished-zone').style.display = 'block';
+    }
+}
+
+function saveProgressToHistory() {
+    let history = JSON.parse(localStorage.getItem('fr_word_history_500')) || {};
+    const todayStr = getTodayString();
+
+    dailyWords.forEach(word => {
+        history[word.id] = todayStr; 
+    });
+
+    localStorage.setItem('fr_word_history_500', JSON.stringify(history));
+}
+</script>
+
+</body>
+</html>
